@@ -26,3 +26,26 @@ CREATE TABLE IF NOT EXISTS products (
 --      2 FOREIGN KEYs: order_id -> orders(id), product_id -> products(id)
 --      quantity must be more than 0: CHECK (quantity > 0)
 --      price = the price PAID (the product's price may change later)
+
+CREATE TABLE IF NOT EXISTS customers ( 
+  id    INTEGER PRIMARY KEY AUTOINCREMENT, 
+  name  TEXT    NOT NULL, 
+  email TEXT    NOT NULL UNIQUE 
+); 
+ 
+CREATE TABLE IF NOT EXISTS orders ( 
+  id          INTEGER PRIMARY KEY AUTOINCREMENT, 
+  customer_id INTEGER NOT NULL, 
+  order_date  TEXT    NOT NULL DEFAULT (date('now')), 
+  FOREIGN KEY (customer_id) REFERENCES customers(id) 
+); 
+ 
+CREATE TABLE IF NOT EXISTS order_items ( 
+  id         INTEGER PRIMARY KEY AUTOINCREMENT, 
+  order_id   INTEGER NOT NULL, 
+  product_id INTEGER NOT NULL, 
+  quantity   INTEGER NOT NULL CHECK (quantity > 0), 
+  price      REAL    NOT NULL, 
+  FOREIGN KEY (order_id)   REFERENCES orders(id), 
+  FOREIGN KEY (product_id) REFERENCES products(id) 
+); 

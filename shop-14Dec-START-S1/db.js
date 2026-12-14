@@ -13,21 +13,17 @@ const Database = require('better-sqlite3');
 
 // Load Node's built-in "path" module (builds file paths that work on every computer).
 const path = require('path');
+const fs = require('fs');
 
 // Open shop.db in the same folder as this file (__dirname).
 // If shop.db does not exist yet, SQLite creates it.
 const db = new Database(path.join(__dirname, 'shop.db'));
 
-// Create the products table ONLY the first time (IF NOT EXISTS).
-db.exec(`
-  CREATE TABLE IF NOT EXISTS products (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    price REAL NOT NULL,
-    category TEXT NOT NULL,
-    stock INTEGER NOT NULL DEFAULT 0
-  )
-`);
+// Check every FOREIGN KEY (better-sqlite3 does this already, but it makes the rule clear). 
+db.pragma('foreign_keys = ON'); 
+ 
+// Run every CREATE TABLE in schema.sql. 
+db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8')); 
 
 // ---------------------------------------------------------------------
 // NEW: starter data
@@ -60,6 +56,30 @@ if (total === 0) {
 // ---------------------------------------------------------------------
 // NEW: share db with other files (the routes)
 // ---------------------------------------------------------------------
+// How many rows does a table have?
+const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+
+// Starter customers, orders and order items, only when the table is empty.
+// ORDER MATTERS: customers first, then orders, then order_items.
+if (count('customers') === 0) {
+  const addCustomer = db.prepare('INSERT INTO customers (name, email) VALUES (?,?)');
+
+  addCustomer.run('Amira Khan', 'amira@example.com'); // id 1
+  addCustomer.run('Ben Jones', 'ben@example.com'); // id 2
+  addCustomer.run('Chloe Smith', 'chloe@example.com'); // id 3 (no orders)
+
+  const addOrder = db.prepare('INSERT INTO orders (customer_id, order_date) VALUES(?, ?)');
+
+  addOrder.run(1, '2026-12-01'); // order 1 for Amira
+  addOrder.run(2, '2026-12-03'); // order 2 for Amira
+
+  const addItem = db.prepare(
+    'INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)');
+  addItem.run(1, 2, 2, 4.99); // order 1: 2 x USB Cable
+  addItem.run(1, 1, 1, 24.99); // order 1: 1 x Webcam HD
+  addItem.run(2, 4, 1, 129); // order 2: 1 x Monitor 24"
+}
+
 module.exports = db;
 
 // TEST (in the project folder):

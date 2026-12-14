@@ -12,7 +12,7 @@
 const express = require('express');
 
 // Load our database from db.js. '..' means: go UP one folder (out of routes).
-const db = require('../db');
+const Product = require('../models/productModel');
 
 // validateProduct now lives in its own file, so the tests can use it too (Session 2).
 const { validateProduct } = require('../validation');
@@ -41,7 +41,7 @@ router.get('/', (req, res) => {
 
   // Get EVERY product from the database.
   // .prepare(sql) builds the statement; .all() runs it and gives back an ARRAY of rows.
-  const allProducts = db.prepare('SELECT * FROM products').all();
+  const allProducts = Product.findAll() 
 
   // Keep only one category, if one was chosen (filter() makes a new array).
   let result = category ? allProducts.filter(p => p.category === category) : allProducts;
@@ -93,23 +93,9 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error });
   }
 
-  const { name, price, category, stock = 0 } = req.body;
-
-  // Save the product in the database.
-  // Each ? is a placeholder: .run() fills them IN ORDER (name, price, category, stock).
-  // We never put user input straight into the SQL text (that would allow SQL injection).
-  // .run() gives back information; info.lastInsertRowid = the new product's id.
-  const info = db
-    .prepare('INSERT INTO products (name, price, category, stock) VALUES (?, ?, ?, ?)')
-    .run(name.trim(), price, category.trim(), stock);
-
-  // Read the new row back, so the answer has every column (including the new id).
-  const product = db
-    .prepare('SELECT * FROM products WHERE id = ?')
-    .get(info.lastInsertRowid);
-
   // 201 = Created. Send the new product back as JSON.
-  res.status(201).json(product);
+  res.status(201).json(Product.create(req.body)); 
+
 });
 
 // ---------------------------------------------------------------------
@@ -130,18 +116,14 @@ router.put('/:id', (req, res) => {
 
   // 3. UPDATE changes the row. WHERE id = ? makes sure ONLY this product changes.
   //    Without WHERE, EVERY product in the table would change!
-  const { name, price, category, stock = 0 } = req.body;
-  const info = db
-    .prepare('UPDATE products SET name = ?, price = ?, category = ?, stock = ? WHERE id = ?')
-    .run(name.trim(), price, category.trim(), stock, id);
+  const product = Product.update(id, req.body);
 
   // 4. info.changes = how many rows were changed. 0 means no product has this id.
-  if (info.changes === 0) {
+  if (product.changes === 0) {
     return res.status(404).json({ error: 'Product not found' });
   }
 
   // 5. Send back the product as it is now (200 OK).
-  const product = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   res.json(product);
 });
 
@@ -155,10 +137,9 @@ router.delete('/:id', (req, res) => {
   }
 
   // DELETE removes the row. Again, WHERE id = ? is essential.
-  const info = db.prepare('DELETE FROM products WHERE id = ?').run(id);
 
   // Nothing deleted? Then there was no product with this id.
-  if (info.changes === 0) {
+  if (!Product.remove(id)) {
     return res.status(404).json({ error: 'Product not found' });
   }
 
