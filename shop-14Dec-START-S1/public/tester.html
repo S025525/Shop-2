@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Request tester</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; color: #1f2937; max-width: 900px; }
+    h1 { margin-bottom: .2rem; }
+    .row { display: flex; gap: .5rem; margin: .8rem 0; }
+    select, input, textarea, button { font: inherit; padding: .4rem; }
+    input { flex: 1; }
+    textarea { width: 100%; height: 9rem; font-family: Consolas, monospace; }
+    button { cursor: pointer; }
+    #status { font-weight: bold; font-size: 1.2rem; margin-top: 1rem; }
+    .ok { color: #047857; }
+    .bad { color: #b91c1c; }
+    pre { background: #f3f4f6; padding: 1rem; border-radius: 6px; overflow: auto; }
+    .examples button { margin: .2rem .2rem 0 0; }
+    small { color: #6b7280; }
+  </style>
+</head>
+<body>
+  <!--
+    tester.html – a small page that sends ANY request to your API and shows
+    the status code and the JSON answer. Use it to test POST, PUT and DELETE,
+    which you cannot test by typing an address in the browser.
+    This file is GIVEN. You do not need to change it.
+  -->
+  <h1>Request tester</h1>
+  <small>Choose a method, type the address, add a JSON body if needed, then press Send.</small>
+
+  <div class="row">
+    <select id="method">
+      <option>GET</option>
+      <option>POST</option>
+      <option>PUT</option>
+      <option>DELETE</option>
+    </select>
+    <input id="url" value="/api/products">
+    <button id="send">Send</button>
+  </div>
+
+  <label for="body">JSON body (only for POST and PUT)</label>
+  <textarea id="body">{
+  "name": "Desk Lamp",
+  "price": 12.5,
+  "category": "accessories",
+  "stock": 3
+}</textarea>
+
+  <div class="examples">
+    <small>Quick fill:</small><br>
+    <button data-m="GET" data-u="/api/products">GET all</button>
+    <button data-m="GET" data-u="/api/products/1">GET one</button>
+    <button data-m="POST" data-u="/api/products">POST</button>
+    <button data-m="PUT" data-u="/api/products/1">PUT id 1</button>
+    <button data-m="DELETE" data-u="/api/products/1">DELETE id 1</button>
+  </div>
+
+  <p id="status"></p>
+  <pre id="output">The answer from the server appears here.</pre>
+
+  <script>
+    // Find the elements we need on the page.
+    const methodBox = document.getElementById('method');
+    const urlBox = document.getElementById('url');
+    const bodyBox = document.getElementById('body');
+    const statusText = document.getElementById('status');
+    const output = document.getElementById('output');
+
+    /** Sends the request described in the form and shows the status and the answer. */
+    async function sendRequest() {
+      const method = methodBox.value;
+      const options = { method };
+
+      // Only POST and PUT send a JSON body.
+      if (method === 'POST' || method === 'PUT') {
+        options.headers = { 'Content-Type': 'application/json' };
+        options.body = bodyBox.value;
+      }
+
+      try {
+        const response = await fetch(urlBox.value, options);
+        const text = await response.text();
+
+        // Show the status code in green (200–299) or red (anything else).
+        statusText.textContent = `Status: ${response.status} ${response.statusText}`;
+        statusText.className = response.ok ? 'ok' : 'bad';
+
+        // Show the JSON nicely spaced out, or the plain text if it is not JSON.
+        try {
+          output.textContent = JSON.stringify(JSON.parse(text), null, 2);
+        } catch {
+          output.textContent = text || '(no body)';
+        }
+      } catch (error) {
+        statusText.textContent = 'Could not reach the server. Is it running?';
+        statusText.className = 'bad';
+        output.textContent = String(error);
+      }
+    }
+
+    document.getElementById('send').addEventListener('click', sendRequest);
+
+    // Quick-fill buttons: copy their method and address into the form.
+    document.querySelectorAll('.examples button').forEach((button) => {
+      button.addEventListener('click', () => {
+        methodBox.value = button.dataset.m;
+        urlBox.value = button.dataset.u;
+      });
+    });
+  </script>
+</body>
+</html>

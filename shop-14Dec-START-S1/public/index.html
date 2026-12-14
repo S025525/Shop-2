@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- No favicon: stops a harmless 404 error in the browser console -->
+  <link rel="icon" href="data:,">
+  <title>Online Store</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background: #f6f7f9; color: #1f2937; }
+    .filters { display: flex; gap: 1rem; margin-bottom: 1rem; }
+    #products { background: #fff; border-radius: 8px; padding: 1rem 2rem; line-height: 2; }
+  </style>
+</head>
+<body>
+  <h1>Our Products</h1>
+  <p><a href="admin.html">Admin: add a product</a> · <a href="manage.html">Admin: manage products</a></p>
+
+  <!-- The two drop-down menus. script.js reads them and fills the category menu. -->
+  <div class="filters">
+    <label>Category
+      <select id="category">
+        <!-- value="" means "no filter": show every category -->
+        <option value="">All categories</option>
+      </select>
+    </label>
+    <label>Sort by
+      <select id="sort">
+        <option value="">Default order (id)</option>
+        <option value="price">Price</option>
+        <option value="name">Name</option>
+      </select>
+    </label>
+  </div>
+
+  <!-- script.js puts one <li> here for each product -->
+  <ul id="products">Loading products...</ul>
+
+  <script src="script.js"></script>
+</body>
+</html>

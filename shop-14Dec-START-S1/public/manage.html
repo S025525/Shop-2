@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Admin – Manage products</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; color: #1f2937; }
+    label { display: block; margin-top: .6rem; }
+    table { border-collapse: collapse; margin-top: 1.5rem; width: 100%; max-width: 800px; }
+    th, td { border: 1px solid #d1d5db; padding: .4rem .6rem; text-align: left; }
+    th { background: #f3f4f6; }
+    #message { margin-top: 1rem; font-weight: bold; }
+    button { margin-right: .3rem; }
+  </style>
+</head>
+<body>
+  <!--
+    manage.html – Tutorial 09, Exercise 16 (CHALLENGE) MODEL ANSWER
+    Shows every product in a table with Edit and Delete buttons.
+    Edit fills the form and Save sends PUT; Delete sends DELETE.
+  -->
+  <h1>Manage products</h1>
+
+  <form id="productForm">
+    <label>Name <input id="name"></label>
+    <label>Price (£) <input id="price" type="number" step="0.01" min="0"></label>
+    <label>Category <input id="category"></label>
+    <label>Stock <input id="stock" type="number" value="0" min="0"></label>
+    <button type="submit" id="saveButton">Add product</button>
+    <button type="button" id="cancelButton" hidden>Cancel</button>
+  </form>
+
+  <p id="message"></p>
+
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="productRows"></tbody>
+  </table>
+
+  <p><a href="index.html">Back to the shop</a></p>
+
+  <script>
+    // Elements we use many times.
+    const form = document.getElementById('productForm');
+    const rows = document.getElementById('productRows');
+    const message = document.getElementById('message');
+    const saveButton = document.getElementById('saveButton');
+    const cancelButton = document.getElementById('cancelButton');
+
+    // null = we are ADDING a new product; a number = we are EDITING that product.
+    let editingId = null;
+
+    /**
+     * Shows a message under the form.
+     * @param {string} text - The message.
+     * @param {boolean} isError - true shows it in red.
+     */
+    function showMessage(text, isError) {
+      message.textContent = text;
+      message.style.color = isError ? '#b91c1c' : '#047857';
+    }
+
+    /** Loads every product from GET /api/products and builds the table rows. */
+    async function loadProducts() {
+      const response = await fetch('/api/products');
+      const products = await response.json();
+      rows.innerHTML = '';
+
+      for (const product of products) {
+        const row = document.createElement('tr');
+
+        // textContent (not innerHTML) so product text can never run as code.
+        for (const value of [product.name, product.category, `£${product.price.toFixed(2)}`, product.stock]) {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.append(cell);
+        }
+
+        // The Actions cell with Edit and Delete buttons for THIS product.
+        const actions = document.createElement('td');
+        const editButton = document.createElement('button');
+        editButton.textContent = 'Edit';
+        editButton.addEventListener('click', () => startEdit(product));
+        const deleteButton = document.createElement('button');
+        deleteButton.textContent = 'Delete';
+        deleteButton.addEventListener('click', () => deleteProduct(product));
+        actions.append(editButton, deleteButton);
+        row.append(actions);
+
+        rows.append(row);
+      }
+    }
+
+    /**
+     * Copies a product into the form and switches to "edit" mode.
+     * @param {Object} product - The product to edit.
+     */
+    function startEdit(product) {
+      editingId = product.id;
+      document.getElementById('name').value = product.name;
+      document.getElementById('price').value = product.price;
+      document.getElementById('category').value = product.category;
+      document.getElementById('stock').value = product.stock;
+      saveButton.textContent = 'Save changes';
+      cancelButton.hidden = false;
+    }
+
+    /** Clears the form and goes back to "add" mode. */
+    function resetForm() {
+      form.reset();
+      editingId = null;
+      saveButton.textContent = 'Add product';
+      cancelButton.hidden = true;
+    }
+
+    /**
+     * Sends POST (add) or PUT (edit) when the form is submitted.
+     * @param {SubmitEvent} event - The submit event.
+     */
+    async function saveProduct(event) {
+      event.preventDefault();
+
+      const data = {
+        name: document.getElementById('name').value,
+        price: Number(document.getElementById('price').value),
+        category: document.getElementById('category').value,
+        stock: Number(document.getElementById('stock').value)
+      };
+
+      // Editing? PUT to /api/products/<id>. Adding? POST to /api/products.
+      const url = editingId === null ? '/api/products' : `/api/products/${editingId}`;
+      const method = editingId === null ? 'POST' : 'PUT';
+
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        showMessage(`Error: ${result.error}`, true);
+        return;
+      }
+
+      showMessage(method === 'POST' ? `Added "${result.name}"` : `Saved "${result.name}"`, false);
+      resetForm();
+      loadProducts();
+    }
+
+    /**
+     * Asks the user to confirm, then sends DELETE.
+     * @param {Object} product - The product to delete.
+     */
+    async function deleteProduct(product) {
+      if (!confirm(`Delete "${product.name}"?`)) return;
+
+      const response = await fetch(`/api/products/${product.id}`, { method: 'DELETE' });
+      const result = await response.json();
+      showMessage(response.ok ? result.message : `Error: ${result.error}`, !response.ok);
+      loadProducts();
+    }
+
+    form.addEventListener('submit', saveProduct);
+    cancelButton.addEventListener('click', resetForm);
+    loadProducts();
+  </script>
+</body>
+</html>

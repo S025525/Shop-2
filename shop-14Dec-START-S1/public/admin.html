@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- No favicon: stops a harmless 404 error in the browser console -->
+  <link rel="icon" href="data:,">
+  <title>Admin – Add a product</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; color: #1f2937; }
+    label { display: block; margin-top: .8rem; }
+    #message { margin-top: 1rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Add a product</h1>
+
+  <form id="productForm">
+    <label>Name <input id="name"></label>
+    <label>Price (£) <input id="price" type="number" step="0.01" min="0"></label>
+    <label>Category <input id="category" placeholder="e.g. accessories"></label>
+    <label>Stock <input id="stock" type="number" value="0" min="0"></label>
+    <button type="submit">Add product</button>
+  </form>
+
+  <!-- The server's answer (success or error) is shown here -->
+  <p id="message"></p>
+  <p><a href="index.html">Back to the shop</a></p>
+
+  <script>
+    // When the form is submitted...
+    document.getElementById('productForm').addEventListener('submit', async (event) => {
+      // ...stop the browser reloading the page (the normal form behaviour).
+      event.preventDefault();
+
+      // Collect the values from the form. Number() turns the text into numbers.
+      const data = {
+        name: document.getElementById('name').value,
+        price: Number(document.getElementById('price').value),
+        category: document.getElementById('category').value,
+        stock: Number(document.getElementById('stock').value)
+      };
+
+      // Send a POST request with the data as JSON.
+      const response = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      // Read the server's JSON answer: the new product, or { error: '...' }.
+      const result = await response.json();
+
+      // response.ok is true for 200–299 (201 = Created).
+      document.getElementById('message').textContent = response.ok
+        ? `Added "${result.name}" with id ${result.id}`
+        : `Error: ${result.error}`;
+    });
+  </script>
+</body>
+</html>
