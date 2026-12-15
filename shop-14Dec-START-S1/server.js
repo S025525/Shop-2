@@ -17,7 +17,8 @@ const path = require('path');
 // Load our routes files. Each one is a Router with a group of routes.
 const productRoutes = require('./routes/products');
 const categoryRoutes = require('./routes/categories');
-
+const orderRoutes = require('./routes/orders'); 
+const customerRoutes = require('./routes/customers'); 
 // Create the app. "app" is our whole back end.
 const app = express();
 
@@ -36,6 +37,8 @@ app.use('/api/products', productRoutes);
 
 // Every URL that starts with /api/categories goes to routes/categories.js
 app.use('/api/categories', categoryRoutes);
+app.use('/api/orders', orderRoutes); 
+app.use('/api/customers', customerRoutes); 
 
 // Start the server. The function runs once it is listening.
 app.listen(PORT, () => {
