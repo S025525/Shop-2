@@ -41,7 +41,7 @@ router.get('/', (req, res) => {
 
   // Get EVERY product from the database.
   // .prepare(sql) builds the statement; .all() runs it and gives back an ARRAY of rows.
-  const allProducts = Product.findAll() 
+  const allProducts = Product.findAll();
 
   // Keep only one category, if one was chosen (filter() makes a new array).
   let result = category ? allProducts.filter(p => p.category === category) : allProducts;
@@ -68,9 +68,7 @@ router.get('/:id', (req, res) => {
 
   // WHERE id = ? picks one row. .get(id) fills the ? with id and gives back
   // ONE row, or undefined if no product has that id (like find() on an array).
-  const product = db
-    .prepare('SELECT * FROM products WHERE id = ?')
-    .get(id);
+  const product = Product.findById(id);
 
   // No product (e.g. /api/products/999)? 404 Not Found, and stop.
   if (!product) {
@@ -119,7 +117,7 @@ router.put('/:id', (req, res) => {
   const product = Product.update(id, req.body);
 
   // 4. info.changes = how many rows were changed. 0 means no product has this id.
-  if (product.changes === 0) {
+  if (!product) {
     return res.status(404).json({ error: 'Product not found' });
   }
 
